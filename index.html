@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BioLab — Інтерактивні симуляції</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Bio<span class="text-indigo-600">Lab</span></h1>
+        <p class="text-sm text-slate-500">Інтерактивні симуляції та практичні завдання з біології</p>
+      </div>
+      <div class="flex gap-2 text-xs font-semibold">
+        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Урок = тренування</span>
+        <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Зріз = запис у таблицю</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <article class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Молекулярна біологія</span>
+            <span class="text-xs text-slate-500">9 / 11 класи</span>
+          </div>
+          <h2 class="text-xl font-bold text-slate-900 mb-2">Біосинтез білків</h2>
+          <p class="text-sm text-slate-600 mb-5">
+            Транскрипція в ядрі, трансляція на рибосомі, таблиця генетичного коду та тренажер задач.
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <a href="./sims/protein-synthesis/?grade=9&set=default"
+               class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+              Урок (9 клас)
+            </a>
+            <a href="./sims/protein-synthesis/?grade=11&set=var1"
+               class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">
+              Урок (11 клас)
+            </a>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+            <a href="./sims/protein-synthesis/?grade=9&set=default&mode=exam"
+               class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
+              Зріз (9 клас)
+            </a>
+            <a href="./sims/protein-synthesis/?grade=11&set=var1&mode=exam"
+               class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
+              Зріз (11 клас, В-1)
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+</body>
+</html>
