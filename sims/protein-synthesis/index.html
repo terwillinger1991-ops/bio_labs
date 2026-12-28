@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Біосинтез Білків: Транскрипція та Трансляція</title>
+    <!-- Підключення Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Підключення шрифту Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Підключення іконок Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        dna: {
+                            A: '#ef4444', // Аденін - Червоний
+                            T: '#3b82f6', // Тимін - Синій
+                            U: '#f97316', // Урацил - Помаранчевий
+                            G: '#10b981', // Гуанін - Смарагдовий
+                            C: '#eab308', // Цитозин - Жовтий
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Кастомні стилі для анімацій та скролбарів */
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .nucleotide-badge {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .nucleotide-badge:hover {
+            transform: translateY(-2px);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+        .ribosome-active {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+        /* Приховування скролбару для естетики */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Навігаційна панель -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md shadow-indigo-200">
+                        <i data-lucide="dna" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">БіоСинтез<span class="text-indigo-600">Lab</span></h1>
+                        <p class="text-xs text-slate-500 hidden sm:block">Інтерактивна лабораторія молекулярної біології</p>
+                    </div>
+                </div>
+                
+                <!-- Вкладки навігації -->
+                <nav class="flex space-x-1 sm:space-x-2 bg-slate-100 p-1 rounded-xl">
+                    <button onclick="switchTab('model')" id="tab-model" class="tab-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm flex items-center gap-1.5">
+                        <i data-lucide="play-circle" class="w-4 h-4"></i>
+                        <span>Наочна модель</span>
+                    </button>
+                    <button onclick="switchTab('simulator')" id="tab-simulator" class="tab-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+                        <i data-lucide="cpu" class="w-4 h-4"></i>
+                        <span>Симулятор</span>
+                    </button>
+                    <button onclick="switchTab('theory')" id="tab-theory" class="tab-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+                        <i data-lucide="book-open" class="w-4 h-4"></i>
+                        <span>Теорія та Код</span>
+                    </button>
+                    <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Тренажер</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Контейнер для сповіщень (замість alert) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Головний контент -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ================= ВКЛАДКА 0: НАОЧНА ВІЗУАЛЬНА МОДЕЛЬ (CANVAS) ================= -->
+        <section id="view-model" class="space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-1.5">
+                            <span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span> Жива 2D-модель клітини
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Візуалізація транскрипції та трансляції в реальному часі</h2>
+                        <p class="text-sm text-slate-500">Спостерігайте, як РНК-полімераза розплітає ДНК у ядрі, а рибосома та тРНК збирають білок у цитоплазмі.</p>
+                    </div>
+
+                    <!-- Панель керування моделлю -->
+                    <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-2 rounded-xl border border-slate-200">
+                        <button onclick="setModelStage('all')" id="btn-stage-all" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition">
+                            Весь цикл
+                        </button>
+                        <button onclick="setModelStage('transcription')" id="btn-stage-transcription" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">
+                            1. Ядро (Транскрипція)
+                        </button>
+                        <button onclick="setModelStage('translation')" id="btn-stage-translation" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">
+                            2. Рибосома (Трансляція)
+                        </button>
+                        <div class="h-5 w-px bg-slate-300 mx-1"></div>
+                        <button onclick="toggleModelPause()" id="btn-model-pause" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 transition flex items-center gap-1">
+                            <i data-lucide="pause" class="w-3.5 h-3.5"></i> <span>Пауза</span>
+                        </button>
+                        <button onclick="restartVisualModel()" class="p-1.5 rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition" title="Перезапустити анімацію">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Контейнер для інтерактивного Canvas -->
+                <div class="relative w-full rounded-2xl overflow-hidden border-2 border-slate-800 bg-slate-950 shadow-xl">
+                    <canvas id="bio-canvas" class="w-full block cursor-pointer" style="height: 480px;"></canvas>
+                    
+                    <!-- Індикатор поточного процесу поверх Canvas -->
+                    <div class="absolute bottom-3 left-3 right-3 sm:right-auto bg-slate-900/90 backdrop-blur-md border border-slate-700 text-white px-4 py-3 rounded-xl max-w-lg shadow-lg">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span id="model-phase-badge" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-blue-500 text-white">Етап 1</span>
+                            <h4 id="model-phase-title" class="text-sm font-bold text-white">Ініціація транскрипції в ядрі</h4>
+                        </div>
+                        <p id="model-phase-desc" class="text-xs text-slate-300 leading-relaxed">
+                            Фермент РНК-полімераза зв'язується з промотором ДНК і розриває водневі зв'язки між ланцюгами.
+                        </p>
+                    </div>
+
+                    <!-- Легенда об'єктів на схемі -->
+                    <div class="hidden md:flex flex-col gap-1.5 absolute top-3 right-3 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 text-slate-200 px-3.5 py-2.5 rounded-xl text-[11px]">
+                        <div class="font-bold text-slate-400 uppercase text-[10px] mb-0.5">Позначення на моделі:</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span> Подвійна спіраль ДНК</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-indigo-400/60 border border-indigo-300 inline-block"></span> Фермент РНК-полімераза</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-orange-500 inline-block"></span> Молекула іРНК</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Велика та мала субодиниці рибосоми</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-purple-400 inline-block"></span> тРНК з амінокислотою</div>
+                    </div>
+                </div>
+
+                <!-- Покрокові картки пояснення під моделлю -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                    <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200">
+                        <div class="text-xs font-extrabold text-blue-700 uppercase mb-1">1. Розплітання ДНК</div>
+                        <p class="text-xs text-slate-700 leading-relaxed">У ядрі фермент <b>РНК-полімераза</b> розкручує ділянку подвійної спіралі ДНК, відкриваючи доступ до нуклеотидів матричного ланцюга.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-orange-50/70 border border-orange-200">
+                        <div class="text-xs font-extrabold text-orange-700 uppercase mb-1">2. Синтез та вихід іРНК</div>
+                        <p class="text-xs text-slate-700 leading-relaxed">За принципом комплементарності збирається одноланцюгова <b>іРНК</b>, яка через <b>ядерну пору</b> виходить у цитоплазму.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                        <div class="text-xs font-extrabold text-emerald-700 uppercase mb-1">3. Робота рибосоми</div>
+                        <p class="text-xs text-slate-700 leading-relaxed"><b>Рибосома</b> охоплює іРНК. Молекули <b>тРНК</b> розпізнають кодони своїми антикодонами і доставляють відповідні амінокислоти.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-purple-50/70 border border-purple-200">
+                        <div class="text-xs font-extrabold text-purple-700 uppercase mb-1">4. Утворення білка</div>
+                        <p class="text-xs text-slate-700 leading-relaxed">Між амінокислотами виникають міцні <b>пептидні зв'язки</b>. Коли рибосома досягає стоп-кодону, готовий білок відділяється.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ВКЛАДКА 1: ІНТЕРАКТИВНИЙ СИМУЛЯТОР ================= -->
+        <section id="view-simulator" class="hidden space-y-6">
+                        </div>
+
+                        <!-- Візуалізація спарювання ДНК та іРНК -->
+                        <div class="bg-slate-900 rounded-xl p-4 sm:p-5 text-white overflow-x-auto">
+                            <div class="min-w-[520px] space-y-3">
+                                <!-- Смисловий ланцюг ДНК (5' -> 3') -->
+                                <div class="flex items-center gap-3 opacity-60">
+                                    <div class="w-36 text-xs font-mono text-slate-400 shrink-0">ДНК (кодуючий 5'→3')</div>
+                                    <div id="vis-dna-coding" class="flex gap-1.5 font-mono text-sm"></div>
+                                </div>
+
+                                <!-- Матричний ланцюг ДНК (3' -> 5') -->
+                                <div class="flex items-center gap-3">
+                                    <div class="w-36 text-xs font-mono text-blue-300 font-semibold shrink-0">ДНК (матриця 3'→5')</div>
+                                    <div id="vis-dna-template" class="flex gap-1.5 font-mono text-sm"></div>
+                                </div>
+
+                                <!-- Водневі зв'язки -->
+                                <div class="flex items-center gap-3">
+                                    <div class="w-36 text-[10px] text-slate-500 shrink-0 text-right pr-2">комплементарність</div>
+                                    <div id="vis-bonds" class="flex gap-1.5 font-mono text-xs text-slate-500"></div>
+                                </div>
+
+                                <!-- Синтезована іРНК (5' -> 3') -->
+                                <div class="flex items-center gap-3 pt-1 border-t border-slate-800">
+                                    <div class="w-36 text-xs font-mono text-orange-400 font-bold shrink-0 flex items-center gap-1">
+                                        <span>іРНК (5'→3')</span>
+                                    </div>
+                                    <div id="vis-mrna" class="flex gap-1.5 font-mono text-sm"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Етап 2: ТРАНСЛЯЦІЯ (Рибосома в цитоплазмі) -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 bg-emerald-50 text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-bl-xl border-b border-l border-emerald-100 flex items-center gap-1.5">
+                            <i data-lucide="layers" class="w-3.5 h-3.5"></i> Локація: Рибосома (Цитоплазма)
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pr-36 sm:pr-44">
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 mb-1">
+                                    Етап II: Трансляція
+                                </span>
+                                <h3 class="text-lg font-bold text-slate-900">Збірка поліпептидного ланцюга</h3>
+                            </div>
+                        </div>
+
+                        <!-- Панель керування анімацією рибосоми -->
+                        <div class="flex flex-wrap items-center justify-between gap-3 bg-emerald-50/70 border border-emerald-200/80 p-3 rounded-xl mb-5">
+                            <div class="flex items-center gap-2">
+                                <button onclick="stepTranslation(-1)" class="p-2 bg-white hover:bg-emerald-100 text-emerald-800 rounded-lg border border-emerald-200 transition shadow-sm" title="Попередній кодон">
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="togglePlayTranslation()" id="btn-play-ribosome" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition shadow-sm flex items-center gap-1.5">
+                                    <i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Запустити рибосому</span>
+                                </button>
+                                <button onclick="stepTranslation(1)" class="p-2 bg-white hover:bg-emerald-100 text-emerald-800 rounded-lg border border-emerald-200 transition shadow-sm" title="Наступний кодон">
+                                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <div class="text-xs font-medium text-emerald-900">
+                                Активний триплет: <span id="active-codon-badge" class="font-mono font-bold bg-white px-2 py-0.5 rounded border border-emerald-200">1</span>
+                            </div>
+                        </div>
+
+                        <!-- Інтерактивна сцена рибосоми -->
+                        <div class="bg-gradient-to-b from-slate-50 to-slate-100 border border-slate-200 rounded-xl p-4 sm:p-6">
+                            
+                            <!-- Візуалізація активної тРНК та рибосоми -->
+                            <div id="ribosome-stage" class="mb-6 flex flex-col items-center justify-center p-4 bg-white rounded-xl border border-slate-200 shadow-inner">
+                                <!-- Динамічно заповнюється через JS -->
+                            </div>
+
+                            <!-- Стрічка кодонів іРНК та синтезований білок -->
+                            <div class="space-y-4">
+                                <div>
+                                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Кодони іРНК (по 3 нуклеотиди):</div>
+                                    <div id="vis-codons" class="flex flex-wrap gap-2"></div>
+                                </div>
+
+                                <div class="pt-3 border-t border-slate-200">
+                                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
+                                        <span>Синтезований білок (первинна структура):</span>
+                                        <span id="protein-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Очікування...</span>
+                                    </div>
+                                    <div id="vis-protein" class="flex flex-wrap items-center gap-2 min-h-[48px]"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Права колонка: Аналітика та Пояснення поточного кроку -->
+                <div class="space-y-6">
+                    <!-- Картка аналізу поточного кодону -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <h3 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="microscope" class="w-5 h-5 text-indigo-600"></i>
+                            Деталі поточного кроку
+                        </h3>
+                        <div id="step-inspector" class="space-y-3 text-sm">
+                            <!-- Динамічний інспектор -->
+                        </div>
+                    </div>
+
+                    <!-- Статистика молекули -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <h3 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-600"></i>
+                            Характеристики білка
+                        </h3>
+                        <div class="grid grid-cols-2 gap-3" id="molecule-stats">
+                            <!-- Динамічна статистика -->
+                        </div>
+                    </div>
+
+                    <!-- Підказка про правила біосинтезу -->
+                    <div class="bg-indigo-900 text-white rounded-2xl p-5 shadow-md">
+                        <h4 class="font-bold text-sm mb-2 flex items-center gap-2">
+                            <i data-lucide="lightbulb" class="w-4 h-4 text-amber-300"></i> Пам'ятка біолога
+                        </h4>
+                        <ul class="text-xs text-indigo-100 space-y-2 leading-relaxed">
+                            <li>• <b>Старт-кодон (АУГ)</b> завжди кодує амінокислоту <b>Метіонін (Мет)</b> і запускає трансляцію.</li>
+                            <li>• <b>Стоп-кодони (УАА, УАГ, УГА)</b> не кодують амінокислот — вони сигналізують рибосомі про завершення синтезу.</li>
+                            <li>• <b>Антикодон тРНК</b> комплементарний кодону іРНК (напр., до кодону <code>АУГ</code> підходить тРНК з антикодоном <code>УАЦ</code>).</li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= ВКЛАДКА 2: ТЕОРІЯ ТА ТАБЛИЦЯ ГЕНЕТИЧНОГО КОДУ ================= -->
+        <section id="view-theory" class="hidden space-y-8">
+            
+            <!-- Порівняльна таблиця етапів -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-900 mb-2">Центральна догма молекулярної біології</h2>
+                <p class="text-sm text-slate-600 mb-6">Передача спадкової інформації відбувається у напрямку: <span class="font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">ДНК → (Транскрипція) → іРНК → (Трансляція) → Білок</span></p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Картка Транскрипції -->
+                    <div class="p-5 rounded-xl bg-blue-50/60 border border-blue-200">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold">1</div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">Транскрипція (Переписування)</h3>
+                                <p class="text-xs text-blue-700 font-medium">Відбувається в ядрі клітини (у еукаріотів)</p>
+                            </div>
+                        </div>
+                        <ul class="space-y-2 text-sm text-slate-700">
+                            <li><b>Суть процесу:</b> Синтез молекули іРНК на одному з ланцюгів молекули ДНК (матричному).</li>
+                            <li><b>Головний фермент:</b> ДНК-залежна РНК-полімераза.</li>
+                            <li><b>Принцип комплементарності:</b>
+                                <div class="mt-1 flex gap-2 font-mono text-xs">
+                                    <span class="bg-white px-2 py-1 rounded border border-blue-200">А(днк) → У(рнк)</span>
+                                    <span class="bg-white px-2 py-1 rounded border border-blue-200">Т(днк) → А(рнк)</span>
+                                    <span class="bg-white px-2 py-1 rounded border border-blue-200">Г ↔ Ц</span>
+                                </div>
+                            </li>
+                            <li><b>Процесинг (дозрівання):</b> Вирізання неінформативних ділянок (інтронів) та зшивання інформативних (екзонів) — сплайсинг.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Картка Трансляції -->
+                    <div class="p-5 rounded-xl bg-emerald-50/60 border border-emerald-200">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">2</div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">Трансляція (Переклад)</h3>
+                                <p class="text-xs text-emerald-700 font-medium">Відбувається на рибосомах у цитоплазмі</p>
+                            </div>
+                        </div>
+                        <ul class="space-y-2 text-sm text-slate-700">
+                            <li><b>Суть процесу:</b> Переведення послідовності нуклеотидів іРНК у послідовність амінокислот поліпептидного ланцюга.</li>
+                            <li><b>Учасники:</b> іРНК (матриця), рибосома (верстат), тРНК (транспорт амінокислот), ферменти та енергія АТФ/ГТФ.</li>
+                            <li><b>Етапи:</b> Ініціація (розпізнавання старт-кодону АУГ), Елонгація (нарощування ланцюга пептидними зв'язками), Термінація (зупинка на стоп-кодоні).</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Інтерактивна таблиця генетичного коду -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900">Інтерактивна таблиця генетичного коду (іРНК)</h3>
+                        <p class="text-sm text-slate-500">Натисніть або наведіть на будь-який кодон, щоб побачити амінокислоту та її властивості.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="codon-search" placeholder="Пошук (напр. АУГ або Мет)..." oninput="filterCodonTable(this.value)"
+                            class="px-3 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Контейнер для таблиці -->
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-xs sm:text-sm text-center min-w-[680px]">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700">
+                                <th class="border border-slate-200 p-2 w-16">1-ша основа</th>
+                                <th class="border border-slate-200 p-2">2-га: <span class="text-orange-600 font-bold">У</span></th>
+                                <th class="border border-slate-200 p-2">2-га: <span class="text-yellow-600 font-bold">Ц</span></th>
+                                <th class="border border-slate-200 p-2">2-га: <span class="text-red-600 font-bold">А</span></th>
+                                <th class="border border-slate-200 p-2">2-га: <span class="text-emerald-600 font-bold">Г</span></th>
+                                <th class="border border-slate-200 p-2 w-16">3-тя основа</th>
+                            </tr>
+                        </thead>
+                        <tbody id="genetic-code-tbody">
+                            <!-- Генерується через JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ВКЛАДКА 3: ТРЕНАЖЕР ТА ПЕРЕВІРКА ЗНАНЬ ================= -->
+        <section id="view-quiz" class="hidden max-w-3xl mx-auto">
+            <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Інтерактивний практикум</span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Перевірка знань та розв'язування задач</h2>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-slate-500">Ваш рахунок</div>
+                        <div id="quiz-score" class="text-xl font-extrabold text-indigo-600">0 / 0</div>
+                    </div>
+                </div>
+
+                <!-- Контейнер питання -->
+                <div id="quiz-container" class="space-y-6">
+                    <!-- Генерується динамічно -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Футер -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            Інтерактивний навчальний посібник з молекулярної біології • Тема: «Біосинтез білків»
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT ЛОГІКА -->
+    <script>
+        // ================= БАЗА ДАНИХ ГЕНЕТИЧНОГО КОДУ =================
+        const GENETIC_CODE = {
+            'УУУ': { abbr: 'Фен', name: 'Фенілаланін', type: 'неполярна' },
+            'УУЦ': { abbr: 'Фен', name: 'Фенілаланін', type: 'неполярна' },
+            'УУА': { abbr: 'Лей', name: 'Лейцин', type: 'неполярна' },
+            'УУГ': { abbr: 'Лей', name: 'Лейцин', type: 'неполярна' },
+            
+            'УЦУ': { abbr: 'Сер', name: 'Серин', type: 'полярна' },
+            'УЦЦ': { abbr: 'Сер', name: 'Серин', type: 'полярна' },
+            'УЦА': { abbr: 'Сер', name: 'Серин', type: 'полярна' },
+            'УЦГ': { abbr: 'Сер', name: 'Серин', type: 'полярна' },
+
+            'УАУ': { abbr: 'Тир', name: 'Тирозин', type: 'полярна' },
+            'УАЦ': { abbr: 'Тир', name: 'Тирозин', type: 'полярна' },
+            'УАА': { abbr: 'СТОП', name: 'Стоп-кодон (Охра)', type: 'stop' },
+            'УАГ': { abbr: 'СТОП', name: 'Стоп-кодон (Янтар)', type: 'stop' },
+
+            'УГУ': { abbr: 'Цис', name: 'Цистеїн', type: 'полярна' },
+            'УГЦ': { abbr: 'Цис', name: 'Цистеїн', type: 'полярна' },
+            'УГА': { abbr: 'СТОП', name: 'Стоп-кодон (Опал)', type: 'stop' },
+            'УГГ': { abbr: 'Три', name: 'Триптофан', type: 'неполярна' },
+
+            'ЦУУ': { abbr: 'Лей', name: 'Лейцин', type: 'неполярна' },
+            'ЦУЦ': { abbr: 'Лей', name: 'Лейцин', type: 'неполярна' },
+            'ЦУА': { abbr: 'Лей', name: 'Лейцин', type: 'неполярна' },
+            'ЦУГ': { abbr: 'Лей', name: 'Лейцин', type: 'неполярна' },
+
+            'ЦЦУ': { abbr: 'Про', name: 'Пролін', type: 'неполярна' },
+            'ЦЦЦ': { abbr: 'Про', name: 'Пролін', type: 'неполярна' },
+            'ЦЦА': { abbr: 'Про', name: 'Пролін', type: 'неполярна' },
+            'ЦЦГ': { abbr: 'Про', name: 'Пролін', type: 'неполярна' },
+
+            'ЦАУ': { abbr: 'Гіс', name: 'Гістидин', type: 'основна' },
+            'ЦАЦ': { abbr: 'Гіс', name: 'Гістидин', type: 'основна' },
+            'ЦАА': { abbr: 'Глн', name: 'Глутамін', type: 'полярна' },
+            'ЦАГ': { abbr: 'Глн', name: 'Глутамін', type: 'полярна' },
+
+            'ЦГУ': { abbr: 'Арг', name: 'Аргінін', type: 'основна' },
+            'ЦГЦ': { abbr: 'Арг', name: 'Аргінін', type: 'основна' },
+            'ЦГА': { abbr: 'Арг', name: 'Аргінін', type: 'основна' },
+            'ЦГГ': { abbr: 'Арг', name: 'Аргінін', type: 'основна' },
+
+            'АУУ': { abbr: 'Іле', name: 'Ізолейцин', type: 'неполярна' },
+            'АУЦ': { abbr: 'Іле', name: 'Ізолейцин', type: 'неполярна' },
+            'АУА': { abbr: 'Іле', name: 'Ізолейцин', type: 'неполярна' },
+            'АУГ': { abbr: 'Мет', name: 'Метіонін (Старт)', type: 'start' },
+
+            'АЦУ': { abbr: 'Тре', name: 'Треонін', type: 'полярна' },
+            'АЦЦ': { abbr: 'Тре', name: 'Треонін', type: 'полярна' },
+            'АЦА': { abbr: 'Тре', name: 'Треонін', type: 'полярна' },
+            'АЦГ': { abbr: 'Тре', name: 'Треонін', type: 'полярна' },
+
+            'ААУ': { abbr: 'Асн', name: 'Аспарагін', type: 'полярна' },
+            'ААЦ': { abbr: 'Асн', name: 'Аспарагін', type: 'полярна' },
+            'ААА': { abbr: 'Ліз', name: 'Лізин', type: 'основна' },
+            'ААГ': { abbr: 'Ліз', name: 'Лізин', type: 'основна' },
+
+            'АГУ': { abbr: 'Сер', name: 'Серин', type: 'полярна' },
+            'АГЦ': { abbr: 'Сер', name: 'Серин', type: 'полярна' },
+            'АГА': { abbr: 'Арг', name: 'Аргінін', type: 'основна' },
+            'АГГ': { abbr: 'Арг', name: 'Аргінін', type: 'основна' },
+
+            'ГУУ': { abbr: 'Вал', name: 'Валін', type: 'неполярна' },
+            'ГУЦ': { abbr: 'Вал', name: 'Валін', type: 'неполярна' },
+            'ГУА': { abbr: 'Вал', name: 'Валін', type: 'неполярна' },
+            'ГУГ': { abbr: 'Вал', name: 'Валін', type: 'неполярна' },
+
+            'ГЦУ': { abbr: 'Ала', name: 'Аланін', type: 'неполярна' },
+            'ГЦЦ': { abbr: 'Ала', name: 'Аланін', type: 'неполярна' },
+            'ГЦА': { abbr: 'Ала', name: 'Аланін', type: 'неполярна' },
+            'ГЦГ': { abbr: 'Ала', name: 'Аланін', type: 'неполярна' },
+
+            'ГАУ': { abbr: 'Асп', name: 'Аспарагінова к-та', type: 'кислотна' },
+            'ГАЦ': { abbr: 'Асп', name: 'Аспарагінова к-та', type: 'кислотна' },
+            'ГАА': { abbr: 'Глу', name: 'Глутамінова к-та', type: 'кислотна' },
+            'ГАГ': { abbr: 'Глу', name: 'Глутамінова к-та', type: 'кислотна' },
+
+            'ГГУ': { abbr: 'Глі', name: 'Гліцин', type: 'неполярна' },
+            'ГГЦ': { abbr: 'Глі', name: 'Гліцин', type: 'неполярна' },
+            'ГГА': { abbr: 'Глі', name: 'Гліцин', type: 'неполярна' },
+            'ГГГ': { abbr: 'Глі', name: 'Гліцин', type: 'неполярна' }
+        };
+
+        // Кольори для нуклеотидів
+        const NUC_STYLES = {
+            'А': 'bg-red-500 text-white border-red-600',
+            'Т': 'bg-blue-500 text-white border-blue-600',
+            'У': 'bg-orange-500 text-white border-orange-600',
+            'Г': 'bg-emerald-500 text-white border-emerald-600',
+            'Ц': 'bg-yellow-500 text-slate-900 border-yellow-600'
+        };
+
+        // Стан додатку
+        let state = {
+            dnaTemplate: 'ТАЦТТЦГТГЦААЦТГАЦТ', // Початковий приклад (починається з ТАЦ -> іРНК АУГ)
+            activeCodonIndex: 0,
+            isPlaying: false,
+            playInterval: null
+        };
+
+        // ================= ФУНКЦІЇ КОМПЛЕМЕНТАРНОСТІ =================
+        function dnaToCodingDna(nuc) {
+            const map = { 'А': 'Т', 'Т': 'А', 'Г': 'Ц', 'Ц': 'Г' };
+            return map[nuc] || '?';
+        }
+
+        function dnaToMrna(nuc) {
+            const map = { 'А': 'У', 'Т': 'А', 'Г': 'Ц', 'Ц': 'Г' };
+            return map[nuc] || '?';
+        }
+
+        function mrnaToTrna(nuc) {
+            const map = { 'А': 'У', 'У': 'А', 'Г': 'Ц', 'Ц': 'Г' };
+            return map[nuc] || '?';
+        }
+
+        // ================= КЕРУВАННЯ ВКЛАДКАМИ =================
+        function switchTab(tabName) {
+            ['model', 'simulator', 'theory', 'quiz'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-600');
+
+            if (tabName === 'model') {
+                resizeBioCanvas();
+            }
+
+            if (tabName !== 'simulator' && state.isPlaying) {
+                togglePlayTranslation();
+            }
+        }
+
+        // ================= СПОВІЩЕННЯ (TOAST) =================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'warning' 
+                ? 'bg-amber-600 text-white' 
+                : 'bg-slate-900 text-white';
+            
+            toast.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        // ================= КЕРУВАННЯ ПОСЛІДОВНІСТЮ ДНК =================
+        function sanitizeDNA(str) {
+            // Заміна латинських літер на кирилицю, якщо користувач вводить англійською розкладкою
+            const latToCyr = {
+                'A': 'А', 'T': 'Т', 'G': 'Г', 'C': 'Ц',
+                'a': 'А', 't': 'Т', 'g': 'Г', 'c': 'Ц'
+            };
+            return str.toUpperCase()
+                .split('')
+                .map(ch => latToCyr[ch] || ch)
+                .filter(ch => ['А', 'Т', 'Г', 'Ц'].includes(ch))
+                .join('')
+                .slice(0, 36);
+        }
+
+        function handleManualInput(val) {
+            const cleaned = sanitizeDNA(val);
+            state.dnaTemplate = cleaned;
+            state.activeCodonIndex = 0;
+            updateSimulation();
+        }
+
+        function appendNucleotide(nuc) {
+            if (state.dnaTemplate.length >= 36) {
+                showToast('Досягнуто максимальної довжини (36 нуклеотидів)', 'warning');
+                return;
+            }
+            state.dnaTemplate += nuc;
+            updateSimulation();
+        }
+
+        function backspaceDNA() {
+            state.dnaTemplate = state.dnaTemplate.slice(0, -1);
+            const maxCodons = Math.max(0, Math.floor(state.dnaTemplate.length / 3) - 1);
+            if (state.activeCodonIndex > maxCodons) {
+                state.activeCodonIndex = maxCodons;
+            }
+            updateSimulation();
+        }
+
+        function clearDNA() {
+            state.dnaTemplate = '';
+            state.activeCodonIndex = 0;
+            if (state.isPlaying) togglePlayTranslation();
+            updateSimulation();
+        }
+
+        function loadPreset(type) {
+            if (state.isPlaying) togglePlayTranslation();
+            if (type === 'insulin') {
+                // Початок ланцюга інсуліну людини (ТАЦ = Мет, ТТЦ = Ліз, ГТГ = Гіс, ЦАА = Вал, ЦТГ = Асп, АЦТ = Стоп)
+                state.dnaTemplate = 'ТАЦТТЦГТГЦААЦТГАЦТ';
+                showToast('Завантажено фрагмент гена інсуліну');
+            } else if (type === 'mutation') {
+                // Нонсенс-мутація: 3-й триплет АТЦ -> іРНК УАГ (передчасний стоп-кодон)
+                state.dnaTemplate = 'ТАЦГГААТЦЦААЦТГАЦТ';
+                showToast('Завантажено ген із нонсенс-мутацією (передчасний стоп)');
+            }
+            state.activeCodonIndex = 0;
+            updateSimulation();
+        }
+
+        function generateRandomDNA() {
+            if (state.isPlaying) togglePlayTranslation();
+            const nucs = ['А', 'Т', 'Г', 'Ц'];
+            const stops = ['АТТ', 'АТЦ', 'АЦТ']; // ДНК-еквіваленти УАА, УАГ, УГА
+            let seq = 'ТАЦ'; // Завжди починаємо зі старт-триплету ТАЦ (іРНК АУГ)
+            for (let i = 0; i < 4; i++) {
+                for (let j = 0; j < 3; j++) {
+                    seq += nucs[Math.floor(Math.random() * 4)];
+                }
+            }
+            seq += stops[Math.floor(Math.random() * stops.length)];
+            state.dnaTemplate = seq;
+            state.activeCodonIndex = 0;
+            showToast('Згенеровано випадковий ген зі старт- та стоп-кодонами');
+            updateSimulation();
+        }
+
+        // ================= ОНОВЛЕННЯ ВІЗУАЛІЗАЦІЇ СИМУЛЯТОРА =================
+        function updateSimulation() {
+            const dna = state.dnaTemplate;
+            const inputEl = document.getElementById('dna-input');
+            if (inputEl.value !== dna) {
+                inputEl.value = dna;
+            }
+            document.getElementById('dna-counter').textContent = `${dna.length} / 36`;
+
+            // 1. Рендеринг ланцюгів Транскрипції
+            const visCoding = document.getElementById('vis-dna-coding');
+            const visTemplate = document.getElementById('vis-dna-template');
+            const visBonds = document.getElementById('vis-bonds');
+            const visMrna = document.getElementById('vis-mrna');
+
+            visCoding.innerHTML = '';
+            visTemplate.innerHTML = '';
+            visBonds.innerHTML = '';
+            visMrna.innerHTML = '';
+
+            if (dna.length === 0) {
+                visTemplate.innerHTML = '<span class="text-slate-500 text-xs italic">Додайте нуклеотиди для початку симуляції...</span>';
+            }
+
+            const mrnaSeq = dna.split('').map(dnaToMrna).join('');
+
+            for (let i = 0; i < dna.length; i++) {
+                const tNuc = dna[i];
+                const cNuc = dnaToCodingDna(tNuc);
+                const mNuc = mrnaSeq[i];
+                const isTripletEnd = (i + 1) % 3 === 0 && i !== dna.length - 1;
+                const marginClass = isTripletEnd ? 'mr-2.5' : '';
+                
+                // Підсвічування активного кодону
+                const codonIdx = Math.floor(i / 3);
+                const isCurrentCodon = codonIdx === state.activeCodonIndex;
+                const ringClass = isCurrentCodon ? 'ring-2 ring-white scale-105' : 'opacity-90';
+
+                // Кодуючий ДНК
+                visCoding.innerHTML += `<div class="w-7 h-7 rounded-md flex items-center justify-center font-bold border border-slate-600 bg-slate-800 text-slate-300 ${marginClass}">${cNuc}</div>`;
+                
+                // Матричний ДНК
+                visTemplate.innerHTML += `<div class="w-7 h-7 rounded-md flex items-center justify-center font-bold border ${NUC_STYLES[tNuc]} ${marginClass} ${ringClass} transition-all">${tNuc}</div>`;
+                
+                // Зв'язки
+                const bondSymbol = (tNuc === 'Г' || tNuc === 'Ц') ? '≡' : '=';
+                visBonds.innerHTML += `<div class="w-7 h-4 flex items-center justify-center ${marginClass}">${bondSymbol}</div>`;
+
+                // іРНК
+                visMrna.innerHTML += `<div class="w-7 h-7 rounded-md flex items-center justify-center font-bold border ${NUC_STYLES[mNuc]} ${marginClass} ${ringClass} transition-all">${mNuc}</div>`;
+            }
+
+            // 2. Розбиття іРНК на кодони (триплети)
+            const codons = [];
+            for (let i = 0; i < mrnaSeq.length; i += 3) {
+                codons.push(mrnaSeq.slice(i, i + 3));
+            }
+
+            renderTranslation(codons);
+        }
+
+        function renderTranslation(codons) {
+            const visCodons = document.getElementById('vis-codons');
+            const visProtein = document.getElementById('vis-protein');
+            const ribosomeStage = document.getElementById('ribosome-stage');
+            const stepInspector = document.getElementById('step-inspector');
+            const moleculeStats = document.getElementById('molecule-stats');
+            const statusBadge = document.getElementById('protein-status-badge');
+
+            visCodons.innerHTML = '';
+            visProtein.innerHTML = '';
+
+            if (codons.length === 0) {
+                ribosomeStage.innerHTML = '<p class="text-sm text-slate-400 py-4">Немає даних для трансляції</p>';
+                stepInspector.innerHTML = '<p class="text-slate-400">Введіть послідовність ДНК зліва.</p>';
+                moleculeStats.innerHTML = '';
+                return;
+            }
+
+            if (state.activeCodonIndex >= codons.length) {
+                state.activeCodonIndex = 0;
+            }
+
+            document.getElementById('active-codon-badge').textContent = `${state.activeCodonIndex + 1} з ${codons.length}`;
+
+            let translationStopped = false;
+            let stopIndex = -1;
+            let synthesizedAminoAcids = [];
+
+            // Аналізуємо всі кодони для побудови ланцюга білка
+            codons.forEach((codon, idx) => {
+                const isComplete = codon.length === 3;
+                const aaInfo = isComplete ? GENETIC_CODE[codon] : null;
+                
+                // Відображення картки кодону
+                const isActive = idx === state.activeCodonIndex;
+                let borderStyle = isActive 
+                    ? 'border-emerald-500 ring-2 ring-emerald-200 bg-emerald-50' 
+                    : 'border-slate-200 bg-white hover:border-slate-300';
+                
+                if (translationStopped) {
+                    borderStyle += ' opacity-40';
+                }
+
+                const codonCard = document.createElement('button');
+                codonCard.onclick = () => {
+                    state.activeCodonIndex = idx;
+                    updateSimulation();
+                };
+                codonCard.className = `px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${borderStyle}`;
+                
+                let labelText = !isComplete ? 'Неповний' : (aaInfo.type === 'stop' ? 'СТОП' : aaInfo.abbr);
+                let labelColor = !isComplete ? 'text-slate-400' : (aaInfo.type === 'stop' ? 'text-red-600 font-extrabold' : (aaInfo.type === 'start' ? 'text-emerald-700 font-extrabold' : 'text-indigo-700 font-bold'));
+
+                codonCard.innerHTML = `
+                    <div class="text-[10px] text-slate-400 font-semibold">Кодон #${idx + 1}</div>
+                    <div class="font-mono font-bold text-sm text-slate-800 tracking-wider">${codon}</div>
+                    <div class="text-xs ${labelColor} mt-0.5">${labelText}</div>
+                `;
+                visCodons.appendChild(codonCard);
+
+                // Побудова поліпептидного ланцюга до поточного активного кроку (або до стоп-кодону)
+                if (isComplete && !translationStopped) {
+                    if (aaInfo.type === 'stop') {
+                        translationStopped = true;
+                        stopIndex = idx;
+                    } else {
+                        synthesizedAminoAcids.push({ ...aaInfo, codon, index: idx });
+                    }
+                }
+            });
+
+            // Відображення амінокислот у поліпептидному ланцюзі
+            synthesizedAminoAcids.forEach((aa, i) => {
+                const isUpToCurrent = aa.index <= state.activeCodonIndex;
+                const opacityClass = isUpToCurrent ? 'opacity-100 scale-100' : 'opacity-35 scale-95';
+                const badgeBg = aa.type === 'start' 
+                    ? 'bg-emerald-600 text-white border-emerald-700' 
+                    : 'bg-indigo-600 text-white border-indigo-700';
+
+                if (i > 0) {
+                    visProtein.innerHTML += `<span class="text-slate-400 font-bold text-xs ${opacityClass}" title="Пептидний зв'язок">—</span>`;
+                }
+                visProtein.innerHTML += `
+                    <div class="px-3 py-1.5 rounded-full border shadow-sm text-xs font-bold flex items-center gap-1.5 transition-all ${badgeBg} ${opacityClass}" title="${aa.name} (${aa.type})">
+                        <span>${aa.abbr}</span>
+                    </div>
+                `;
+            });
+
+            if (translationStopped && stopIndex <= state.activeCodonIndex) {
+                visProtein.innerHTML += `
+                    <span class="px-2.5 py-1 rounded-full bg-red-100 text-red-700 border border-red-200 text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="octagon" class="w-3.5 h-3.5"></i> Термінація (Кінець)
+                    </span>
+                `;
+            }
+
+            // Статус білка
+            if (translationStopped) {
+                statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                statusBadge.textContent = 'Синтез завершено (є Стоп-кодон)';
+            } else {
+                statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                statusBadge.textContent = 'Незавершений (відсутній Стоп-кодон)';
+            }
+
+            // Рендер активної рибосоми (сцена)
+            const currentCodon = codons[state.activeCodonIndex];
+            const isCurrentComplete = currentCodon.length === 3;
+            const currentAA = isCurrentComplete ? GENETIC_CODE[currentCodon] : null;
+            const isAfterStop = stopIndex !== -1 && state.activeCodonIndex > stopIndex;
+
+            if (!isCurrentComplete) {
+                ribosomeStage.innerHTML = `
+                    <div class="text-center py-3">
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 text-xs font-semibold border border-amber-200">
+                            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                            Неповний триплет (${currentCodon}). Додайте ще ${3 - currentCodon.length} нуклеотид(и) ДНК.
+                        </div>
+                    </div>
+                `;
+            } else if (isAfterStop) {
+                ribosomeStage.innerHTML = `
+                    <div class="text-center py-4 space-y-2">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                            <i data-lucide="power-off" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">Рибосома дисоціювала</p>
+                        <p class="text-xs text-slate-500 max-w-md">Трансляція вже зупинилася на кодоні #${stopIndex + 1} (${codons[stopIndex]}). Ділянка іРНК після стоп-кодону не транслюється.</p>
+                    </div>
+                `;
+            } else if (currentAA.type === 'stop') {
+                ribosomeStage.innerHTML = `
+                    <div class="flex flex-col items-center text-center py-2 space-y-3">
+                        <div class="px-4 py-2 rounded-xl bg-red-50 border-2 border-red-400 text-red-700 font-bold text-sm flex items-center gap-2">
+                            <i data-lucide="hand" class="w-5 h-5"></i> Фактор термінації (Реліз-фактор)
+                        </div>
+                        <div class="text-xs text-slate-500">Розпізнано стоп-кодон: <span class="font-mono font-bold text-red-600 text-sm">${currentCodon}</span></div>
+                        <p class="text-xs text-slate-600 max-w-md">До стоп-кодонів не існує тРНК. Рибосома розпадається на велику та малу субодиниці, а готовий білок вивільняється в цитоплазму.</p>
+                    </div>
+                `;
+            } else {
+                const anticodon = currentCodon.split('').map(mrnaToTrna).join('');
+                ribosomeStage.innerHTML = `
+                    <div class="flex flex-col items-center w-full">
+                        <!-- Молекула тРНК -->
+                        <div class="flex flex-col items-center bg-indigo-50 border-2 border-indigo-400 rounded-2xl p-3 shadow-sm ribosome-active">
+                            <div class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold mb-1.5 shadow-sm">
+                                Амінокислота: ${currentAA.name} (${currentAA.abbr})
+                            </div>
+                            <div class="text-[11px] font-semibold text-indigo-800 mb-1">тРНК (транспортна)</div>
+                            <div class="flex gap-1">
+                                ${anticodon.split('').map(n => `<span class="w-7 h-7 rounded-md flex items-center justify-center font-mono font-bold text-xs border ${NUC_STYLES[n]}">${n}</span>`).join('')}
+                            </div>
+                            <div class="text-[10px] font-mono text-indigo-600 mt-1">Антикодон (3'→5')</div>
+                        </div>
+
+                        <!-- Зв'язок кодон-антикодон -->
+                        <div class="my-1.5 text-slate-400 font-mono text-xs tracking-widest">⋮ ⋮ ⋮</div>
+
+                        <!-- Ділянка іРНК всередині рибосоми -->
+                        <div class="flex flex-col items-center bg-slate-100 border border-slate-300 rounded-xl px-5 py-2.5">
+                            <div class="flex gap-1">
+                                ${currentCodon.split('').map(n => `<span class="w-7 h-7 rounded-md flex items-center justify-center font-mono font-bold text-xs border ${NUC_STYLES[n]}">${n}</span>`).join('')}
+                            </div>
+                            <div class="text-[10px] font-mono text-slate-600 mt-1">Кодон іРНК (5'→3')</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Оновлення правого інспектора
+            const dnaTriplet = state.dnaTemplate.slice(state.activeCodonIndex * 3, state.activeCodonIndex * 3 + 3);
+            stepInspector.innerHTML = `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Триплет ДНК (3'→5'):</span>
+                        <span class="font-mono font-bold text-blue-700">${dnaTriplet}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Кодон іРНК (5'→3'):</span>
+                        <span class="font-mono font-bold text-orange-600">${currentCodon}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Антикодон тРНК:</span>
+                        <span class="font-mono font-bold text-indigo-600">${isCurrentComplete && currentAA.type !== 'stop' ? currentCodon.split('').map(mrnaToTrna).join('') : 'Відсутній'}</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
+                        <span class="text-slate-500">Результат:</span>
+                        <span class="font-bold text-slate-900">${isCurrentComplete ? currentAA.name : 'Очікування нуклеотидів'}</span>
+                    </div>
+                </div>
+            `;
+
+            // Оновлення статистики білка
+            const totalNucleotides = state.dnaTemplate.length;
+            const totalAA = synthesizedAminoAcids.length;
+            const approxMass = totalAA * 110; // Середня молекулярна маса 1 амінокислотного залишку ≈ 110 Да
+            const approxLengthNm = (totalNucleotides * 0.34).toFixed(2); // Відстань між нуклеотидами ДНК = 0.34 нм
+
+            moleculeStats.innerHTML = `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-xs text-slate-500">Амінокислот</div>
+                    <div class="text-lg font-extrabold text-indigo-600">${totalAA}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-xs text-slate-500">Маса білка (~)</div>
+                    <div class="text-lg font-extrabold text-slate-800">${approxMass} Да</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-xs text-slate-500">Довжина гена</div>
+                    <div class="text-lg font-extrabold text-slate-800">${approxLengthNm} нм</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-xs text-slate-500">Витрачено АТФ/ГТФ</div>
+                    <div class="text-lg font-extrabold text-emerald-600">${totalAA * 4} моль</div>
+                </div>
+            `;
+
+            lucide.createIcons();
+        }
+
+        // ================= АНІМАЦІЯ КРОКІВ РИБОСОМИ =================
+        function stepTranslation(delta) {
+            const totalCodons = Math.ceil(state.dnaTemplate.length / 3);
+            if (totalCodons === 0) return;
+
+            state.activeCodonIndex = (state.activeCodonIndex + delta + totalCodons) % totalCodons;
+            updateSimulation();
+        }
+
+        function togglePlayTranslation() {
+            const btn = document.getElementById('btn-play-ribosome');
+            const totalCodons = Math.ceil(state.dnaTemplate.length / 3);
+            
+            if (totalCodons === 0) {
+                showToast('Спочатку введіть послідовність ДНК', 'warning');
+                return;
+            }
+
+            if (state.isPlaying) {
+                clearInterval(state.playInterval);
+                state.isPlaying = false;
+                btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Запустити рибосому</span>`;
+                btn.classList.replace('bg-amber-600', 'bg-emerald-600');
+                btn.classList.replace('hover:bg-amber-700', 'hover:bg-emerald-700');
+            } else {
+                state.isPlaying = true;
+                btn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5"></i> <span>Пауза</span>`;
+                btn.classList.replace('bg-emerald-600', 'bg-amber-600');
+                btn.classList.replace('hover:bg-emerald-700', 'hover:bg-amber-700');
+                
+                state.playInterval = setInterval(() => {
+                    if (state.activeCodonIndex < totalCodons - 1) {
+                        state.activeCodonIndex++;
+                        updateSimulation();
+                    } else {
+                        togglePlayTranslation(); // Автозупинка в кінці ланцюга
+                        showToast('Рибосома пройшла весь ланцюг іРНК');
+                    }
+                }, 1300);
+            }
+            lucide.createIcons();
+        }
+
+        // ================= ГЕНЕРАЦІЯ ТАБЛИЦІ ГЕНЕТИЧНОГО КОДУ =================
+        function buildGeneticCodeTable() {
+            const tbody = document.getElementById('genetic-code-tbody');
+            const bases = ['У', 'Ц', 'А', 'Г'];
+            tbody.innerHTML = '';
+
+            bases.forEach(first => {
+                bases.forEach((third, thirdIdx) => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50 transition-colors';
+
+                    if (thirdIdx === 0) {
+                        tr.innerHTML += `<td rowspan="4" class="border border-slate-200 font-bold text-base bg-slate-50 text-slate-800">${first}</td>`;
+                    }
+
+                    bases.forEach(second => {
+                        const codon = first + second + third;
+                        const info = GENETIC_CODE[codon];
+                        let cellBg = 'bg-white';
+                        let badgeStyle = 'text-slate-700';
+
+                        if (info.type === 'start') {
+                            cellBg = 'bg-emerald-50/80';
+                            badgeStyle = 'text-emerald-700 font-extrabold';
+                        } else if (info.type === 'stop') {
+                            cellBg = 'bg-red-50/80';
+                            badgeStyle = 'text-red-600 font-extrabold';
+                        }
+
+                        tr.innerHTML += `
+                            <td data-codon="${codon}" data-aa="${info.name.toLowerCase()} ${info.abbr.toLowerCase()}" class="codon-cell border border-slate-200 p-2 ${cellBg} transition-all">
+                                <div class="flex items-center justify-between gap-1 px-1">
+                                    <span class="font-mono font-bold text-slate-900">${codon}</span>
+                                    <span class="text-xs ${badgeStyle}">${info.abbr}</span>
+                                </div>
+                                <div class="text-[10px] text-slate-400 text-left px-1 truncate">${info.name}</div>
+                            </td>
+                        `;
+                    });
+
+                    tr.innerHTML += `<td class="border border-slate-200 font-bold bg-slate-50 text-slate-600">${third}</td>`;
+                    tbody.appendChild(tr);
+                });
+            });
+        }
+
+        function filterCodonTable(query) {
+            const q = query.trim().toLowerCase();
+            const cells = document.querySelectorAll('.codon-cell');
+            cells.forEach(cell => {
+                if (!q) {
+                    cell.classList.remove('opacity-20', 'ring-2', 'ring-indigo-500');
+                    return;
+                }
+                const match = cell.dataset.codon.toLowerCase().includes(q) || cell.dataset.aa.includes(q);
+                if (match) {
+                    cell.classList.remove('opacity-20');
+                    cell.classList.add('ring-2', 'ring-indigo-500');
+                } else {
+                    cell.classList.add('opacity-20');
+                    cell.classList.remove('ring-2', 'ring-indigo-500');
+                }
+            });
+        }
+
+        // ================= ТРЕНАЖЕР ТА ПЕРЕВІРКА ЗНАНЬ (QUIZ) =================
+        const QUIZ_QUESTIONS = [
+            {
+                q: 'Яка послідовність іРНК утвориться під час транскрипції з матричної ділянки ДНК: 3’-ТАЦ-ГГА-АТЦ-5’?',
+                options: [
+                    '5’-АУГ-ЦЦУ-УАГ-3’',
+                    '5’-АТГ-ЦЦТ-ТАГ-3’',
+                    '5’-УАЦ-ГГА-АУЦ-3’',
+                    '5’-АУГ-ГГА-УАГ-3’'
+                ],
+                correct: 0,
+                explanation: 'Під час транскрипції діє принцип комплементарності з урахуванням того, що в РНК замість Тиміну (Т) вбудовується Урацил (У): Т→А, А→У, Ц→Г, Г→Ц.'
+            },
+            {
+                q: 'Де саме в еукаріотичній клітині відбувається процес трансляції?',
+                options: [
+                    'У ядрі на хроматині',
+                    'На рибосомах у цитоплазмі (та гранулярній ЕПС)',
+                    'У комплексі Гольджі',
+                    'У лізосомах'
+                ],
+                correct: 1,
+                explanation: 'Транскрипція відбувається в ядрі, після чого зріла іРНК виходить через ядерні пори в цитоплазму, де збирається рибосома для трансляції.'
+            },
+            {
+                q: 'Який антикодон повинна мати транспортна РНК (тРНК), щоб приєднатися до старт-кодону іРНК (5’-АУГ-3’)?',
+                options: [
+                    '3’-ТАЦ-5’',
+                    '3’-УАЦ-5’',
+                    '3’-АУГ-5’',
+                    '3’-ГУА-5’'
+                ],
+                correct: 1,
+                explanation: 'Антикодон тРНК комплементарний кодону іРНК (обидві молекули є РНК, тому пари такі: А=У, У=А, Г≡Ц). Отже, до АУГ підходить УАЦ.'
+            },
+            {
+                q: 'Білок складається зі 120 амінокислотних залишків. Скільки нуклеотидів містить кодуюча (інформативна) зона іРНК, що шифрує цей білок (без урахування стоп-кодону)?',
+                options: [
+                    '40 нуклеотидів',
+                    '120 нуклеотидів',
+                    '360 нуклеотидів',
+                    '720 нуклеотидів'
+                ],
+                correct: 2,
+                explanation: 'Генетичний код є триплетним: одну амінокислоту кодують 3 нуклеотиди. Тому 120 амінокислот × 3 = 360 нуклеотидів.'
+            },
+            {
+                q: 'Що відбувається, коли рибосома під час руху по іРНК натрапляє на триплет УАА, УАГ або УГА?',
+                options: [
+                    'До білка приєднується амінокислота Метіонін',
+                    'Трансляція прискорюється вдвічі',
+                    'Синтез білка припиняється (термінація), а рибосома розпадається на субодиниці',
+                    'РНК-полімераза починає синтез нової ДНК'
+                ],
+                correct: 2,
+                explanation: 'УАА, УАГ та УГА — це стоп-кодони (нонсенс-кодони). Вони не кодують жодної амінокислоти і слугують сигналом завершення трансляції.'
+            }
+        ];
+
+        let quizState = {
+            currentIdx: 0,
+            score: 0,
+            answered: false
+        };
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            document.getElementById('quiz-score').textContent = `${quizState.score} / ${QUIZ_QUESTIONS.length}`;
+
+            if (quizState.currentIdx >= QUIZ_QUESTIONS.length) {
+                const percent = Math.round((quizState.score / QUIZ_QUESTIONS.length) * 100);
+                container.innerHTML = `
+                    <div class="text-center py-8 space-y-4">
+                        <div class="w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
+                            <i data-lucide="award" class="w-9 h-9"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-900">Тестування завершено!</h3>
+                        <p class="text-slate-600">Ваш результат: <b class="text-indigo-600">${quizState.score}</b> з <b>${QUIZ_QUESTIONS.length}</b> (${percent}%)</p>
+                        <button onclick="restartQuiz()" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm transition">
+                            Пройти ще раз
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const item = QUIZ_QUESTIONS[quizState.currentIdx];
+            container.innerHTML = `
+                <div>
+                    <div class="text-xs font-bold text-slate-400 uppercase mb-2">Питання ${quizState.currentIdx + 1} з ${QUIZ_QUESTIONS.length}</div>
+                    <h3 class="text-lg font-bold text-slate-900 leading-snug">${item.q}</h3>
+                </div>
+
+                <div class="space-y-3" id="quiz-options">
+                    ${item.options.map((opt, idx) => `
+                        <button onclick="selectQuizOption(${idx})" id="q-opt-${idx}" 
+                            class="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 font-medium text-sm text-slate-800 transition flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-bold flex items-center justify-center shrink-0">${['А', 'Б', 'В', 'Г'][idx]}</span>
+                            <span>${opt}</span>
+                        </button>
+                    `).join('')}
+                </div>
+
+                <div id="quiz-feedback" class="hidden p-4 rounded-xl text-sm"></div>
+
+                <div class="flex justify-end pt-2">
+                    <button id="btn-next-question" onclick="nextQuizQuestion()" class="hidden px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition">
+                        Наступне питання →
+                    </button>
+                </div>
+            `;
+        }
+
+        function selectQuizOption(selectedIdx) {
+            if (quizState.answered) return;
+            quizState.answered = true;
+
+            const item = QUIZ_QUESTIONS[quizState.currentIdx];
+            const isCorrect = selectedIdx === item.correct;
+            if (isCorrect) quizState.score++;
+
+            document.getElementById('quiz-score').textContent = `${quizState.score} / ${QUIZ_QUESTIONS.length}`;
+
+            // Підсвічування варіантів
+            item.options.forEach((_, idx) => {
+                const btn = document.getElementById(`q-opt-${idx}`);
+                btn.disabled = true;
+                btn.classList.remove('hover:border-indigo-400', 'hover:bg-indigo-50/40');
+                if (idx === item.correct) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.classList.add('border-red-500', 'bg-red-50', 'text-red-900');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.remove('hidden');
+            feedback.className = isCorrect 
+                ? 'p-4 rounded-xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-900' 
+                : 'p-4 rounded-xl text-sm bg-amber-50 border border-amber-200 text-amber-900';
+            feedback.innerHTML = `<b>${isCorrect ? 'Правильно!' : 'Не зовсім так.'}</b> ${item.explanation}`;
+
+            document.getElementById('btn-next-question').classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            quizState.currentIdx++;
+            quizState.answered = false;
+            renderQuiz();
+        }
+
+        function restartQuiz() {
+            quizState = { currentIdx: 0, score: 0, answered: false };
+            renderQuiz();
+        }
+
+        // ================= ІНТЕРАКТИВНА 2D-МОДЕЛЬ КЛІТИНИ (CANVAS) =================
+        const bioCanvas = document.getElementById('bio-canvas');
+        const bioCtx = bioCanvas.getContext('2d');
+        
+        let modelState = {
+            progress: 0,         // Загальний прогрес циклу від 0 до 100
+            paused: false,
+            focusStage: 'all',   // 'all' | 'transcription' | 'translation'
+            aaColors: ['#ec4899', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444'],
+            aaNames: ['Мет', 'Ліз', 'Гіс', 'Вал', 'Асп', 'Сер']
+        };
+
+        function resizeBioCanvas() {
+            if (!bioCanvas) return;
+            const rect = bioCanvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            bioCanvas.width = rect.width * dpr;
+            bioCanvas.height = 480 * dpr;
+            bioCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function setModelStage(stage) {
+            modelState.focusStage = stage;
+            document.querySelectorAll('.stage-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+                btn.classList.add('text-slate-700');
+            });
+            const active = document.getElementById(`btn-stage-${stage}`);
+            active.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+            active.classList.remove('text-slate-700');
+
+            if (stage === 'transcription') modelState.progress = 5;
+            if (stage === 'translation') modelState.progress = 50;
+            if (stage === 'all') modelState.progress = 0;
+        }
+
+        function toggleModelPause() {
+            modelState.paused = !modelState.paused;
+            const btn = document.getElementById('btn-model-pause');
+            if (modelState.paused) {
+                btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Продовжити</span>`;
+            } else {
+                btn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5"></i> <span>Пауза</span>`;
+            }
+            lucide.createIcons();
+        }
+
+        function restartVisualModel() {
+            modelState.progress = modelState.focusStage === 'translation' ? 50 : 0;
+            if (modelState.paused) toggleModelPause();
+        }
+
+        function updateModelCaption(p) {
+            const badge = document.getElementById('model-phase-badge');
+            const title = document.getElementById('model-phase-title');
+            const desc = document.getElementById('model-phase-desc');
+
+            if (p < 38) {
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-blue-600 text-white';
+                badge.textContent = 'Етап 1 • Ядро';
+                title.textContent = 'Транскрипція: синтез іРНК на матриці ДНК';
+                desc.textContent = 'РНК-полімераза розплітає подвійну спіраль ДНК та приєднує вільні РНК-нуклеотиди за принципом комплементарності.';
+            } else if (p < 50) {
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-orange-500 text-white';
+                badge.textContent = 'Транспорт • Ядерна пора';
+                title.textContent = 'Вихід зрілої іРНК у цитоплазму';
+                desc.textContent = 'Синтезована молекула іРНК відділяється від ДНК і проходить крізь ядерну пору до рибосом.';
+            } else if (p < 92) {
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-emerald-600 text-white';
+                badge.textContent = 'Етап 2 • Рибосома';
+                title.textContent = 'Трансляція: робота рибосоми та тРНК';
+                desc.textContent = 'Рибосома зчитує триплети іРНК. Молекули тРНК підносять амінокислоти, які з’єднуються пептидними зв’язками у ланцюг.';
+            } else {
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-purple-600 text-white';
+                badge.textContent = 'Термінація';
+                title.textContent = 'Завершення синтезу та вивільнення білка';
+                desc.textContent = 'Рибосома досягла стоп-кодону. Готовий поліпептидний ланцюг відділяється і набуває просторової структури.';
+            }
+        }
+
+        function drawBioScene() {
+            const w = bioCanvas.width / (window.devicePixelRatio || 1);
+            const h = 480;
+            if (w <= 0) return;
+
+            bioCtx.clearRect(0, 0, w, h);
+
+            // Оновлюємо прогрес
+            if (!modelState.paused) {
+                modelState.progress += 0.14;
+                if (modelState.focusStage === 'transcription' && modelState.progress > 45) {
+                    modelState.progress = 0;
+                } else if (modelState.focusStage === 'translation' && modelState.progress > 100) {
+                    modelState.progress = 50;
+                } else if (modelState.progress > 100) {
+                    modelState.progress = 0;
+                }
+            }
+
+            const p = modelState.progress;
+            updateModelCaption(p);
+
+            // 1. ФОН: ЦИТОПЛАЗМА ТА ЯДРО
+            const nucleusBoundaryX = Math.min(w * 0.43, 440);
+
+            // Цитоплазма (права частина)
+            const cytoGrad = bioCtx.createLinearGradient(nucleusBoundaryX, 0, w, h);
+            cytoGrad.addColorStop(0, '#0f172a');
+            cytoGrad.addColorStop(1, '#1e293b');
+            bioCtx.fillStyle = cytoGrad;
+            bioCtx.fillRect(0, 0, w, h);
+
+            // Ядро (ліва частина з вигнутою мембраною)
+            bioCtx.save();
+            bioCtx.beginPath();
+            bioCtx.moveTo(0, 0);
+            bioCtx.lineTo(nucleusBoundaryX - 20, 0);
+            bioCtx.quadraticCurveTo(nucleusBoundaryX + 35, h * 0.5, nucleusBoundaryX - 20, h);
+            bioCtx.lineTo(0, h);
+            bioCtx.closePath();
+            const nucGrad = bioCtx.createRadialGradient(nucleusBoundaryX * 0.4, h * 0.45, 20, nucleusBoundaryX * 0.5, h * 0.5, nucleusBoundaryX);
+            nucGrad.addColorStop(0, '#1e1b4b');
+            nucGrad.addColorStop(1, '#172554');
+            bioCtx.fillStyle = nucGrad;
+            bioCtx.fill();
+
+            // Подвійна ядерна оболонка з прорізом (ядерною порою посередині)
+            const poreY = h * 0.48;
+            const poreHalf = 22;
+            bioCtx.strokeStyle = '#60a5fa';
+            bioCtx.lineWidth = 4;
+            bioCtx.setLineDash([12, 6]);
+            bioCtx.beginPath();
+            bioCtx.moveTo(nucleusBoundaryX - 20, 0);
+            bioCtx.quadraticCurveTo(nucleusBoundaryX + 12, poreY * 0.5, nucleusBoundaryX + 8, poreY - poreHalf);
+            bioCtx.stroke();
+
+            bioCtx.beginPath();
+            bioCtx.moveTo(nucleusBoundaryX + 8, poreY + poreHalf);
+            bioCtx.quadraticCurveTo(nucleusBoundaryX + 12, (h + poreY) * 0.5, nucleusBoundaryX - 20, h);
+            bioCtx.stroke();
+            bioCtx.setLineDash([]);
+            bioCtx.restore();
+
+            // Підписи зон
+            bioCtx.fillStyle = 'rgba(147, 197, 253, 0.55)';
+            bioCtx.font = 'bold 12px Inter, sans-serif';
+            bioCtx.fillText('ЯДРО КЛІТИНИ', 20, 28);
+            bioCtx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+            bioCtx.fillText('ЦИТОПЛАЗМА', nucleusBoundaryX + 28, 28);
+
+            // Підпис ядерної пори
+            bioCtx.fillStyle = '#93c5fd';
+            bioCtx.font = '600 10px Inter, sans-serif';
+            bioCtx.fillText('Ядерна пора', nucleusBoundaryX - 65, poreY - 28);
+
+            // 2. ПОДВІЙНА СПІРАЛЬ ДНК У ЯДРІ (Транскрипція)
+            const dnaStartX = 28;
+            const dnaEndX = nucleusBoundaryX - 35;
+            const dnaCenterY = 175;
+            const transRatio = Math.min(1, Math.max(0, p / 38)); // 0..1 під час транскрипції
+            const bubbleCenterX = dnaStartX + (dnaEndX - dnaStartX) * transRatio;
+            const bubbleRadius = p < 42 ? 48 : 0;
+
+            // Малюємо переплетені ланцюги ДНК та поперечні зв'язки
+            const step = 7;
+            for (let x = dnaStartX; x <= dnaEndX; x += step) {
+                const distToBubble = Math.abs(x - bubbleCenterX);
+                const openFactor = distToBubble < bubbleRadius ? Math.cos((distToBubble / bubbleRadius) * (Math.PI / 2)) : 0;
+                
+                const wave = Math.sin((x * 0.055) + (p * 0.03)) * 14 * (1 - openFactor * 0.8);
+                const spread = openFactor * 26;
+
+                const y1 = dnaCenterY - wave - spread;
+                const y2 = dnaCenterY + wave + spread;
+
+                // Водневі зв'язки (зникають всередині транскрипційної бульбашки)
+                if (openFactor < 0.35) {
+                    bioCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                    bioCtx.lineWidth = 1.5;
+                    bioCtx.beginPath();
+                    bioCtx.moveTo(x, y1);
+                    bioCtx.lineTo(x, y2);
+                    bioCtx.stroke();
+                }
+
+                // Верхній ланцюг (кодуючий)
+                bioCtx.fillStyle = '#3b82f6';
+                bioCtx.beginPath();
+                bioCtx.arc(x, y1, 3, 0, Math.PI * 2);
+                bioCtx.fill();
+
+                // Нижній ланцюг (матричний)
+                bioCtx.fillStyle = '#60a5fa';
+                bioCtx.beginPath();
+                bioCtx.arc(x, y2, 3.2, 0, Math.PI * 2);
+                bioCtx.fill();
+            }
+
+            bioCtx.fillStyle = '#93c5fd';
+            bioCtx.font = 'bold 11px Inter, sans-serif';
+            bioCtx.fillText('Молекула ДНК (3’→5’)', dnaStartX, dnaCenterY - 46);
+
+            // Фермент РНК-полімераза (активний під час p < 40)
+            if (p < 42) {
+                bioCtx.save();
+                bioCtx.fillStyle = 'rgba(129, 140, 248, 0.28)';
+                bioCtx.strokeStyle = '#818cf8';
+                bioCtx.lineWidth = 2;
+                bioCtx.beginPath();
+                bioCtx.ellipse(bubbleCenterX, dnaCenterY + 4, 38, 34, 0, 0, Math.PI * 2);
+                bioCtx.fill();
+                bioCtx.stroke();
+
+                bioCtx.fillStyle = '#c7d2fe';
+                bioCtx.font = 'bold 10px Inter, sans-serif';
+                bioCtx.textAlign = 'center';
+                bioCtx.fillText('РНК-полімераза', bubbleCenterX, dnaCenterY + 48);
+                bioCtx.restore();
+            }
+
+            // 3. МОЛЕКУЛА іРНК (Синтез -> Перехід через пору -> Фіксація в рибосомі)
+            const riboX = nucleusBoundaryX + (w - nucleusBoundaryX) * 0.52;
+            const riboY = 235;
+            const mrnaWidth = Math.min(240, (w - nucleusBoundaryX) * 0.68);
+
+            bioCtx.save();
+            bioCtx.strokeStyle = '#f97316';
+            bioCtx.lineWidth = 4.5;
+            bioCtx.lineCap = 'round';
+            bioCtx.beginPath();
+
+            if (p < 38) {
+                // Росте всередині ядра від ДНК вниз
+                const mrnaLen = (dnaEndX - dnaStartX) * transRatio;
+                bioCtx.moveTo(dnaStartX, dnaCenterY + 28);
+                bioCtx.quadraticCurveTo(dnaStartX + mrnaLen * 0.5, dnaCenterY + 42, bubbleCenterX, dnaCenterY + 12);
+                bioCtx.stroke();
+            } else if (p < 50) {
+                // Рухається крізь ядерну пору в цитоплазму
+                const t = (p - 38) / 12; // 0..1
+                const startX = dnaStartX + (riboX - mrnaWidth * 0.5 - dnaStartX) * t;
+                const startY = (dnaCenterY + 30) + (riboY - (dnaCenterY + 30)) * t;
+                const endX = bubbleCenterX + (riboX + mrnaWidth * 0.5 - bubbleCenterX) * t;
+                const endY = dnaCenterY + (riboY - dnaCenterY) * t;
+
+                bioCtx.moveTo(startX, startY);
+                bioCtx.bezierCurveTo(nucleusBoundaryX, poreY, nucleusBoundaryX + 25, poreY, endX, endY);
+                bioCtx.stroke();
+            } else {
+                // Розташована горизонтально в рибосомі
+                const mStart = riboX - mrnaWidth * 0.5;
+                const mEnd = riboX + mrnaWidth * 0.5;
+                bioCtx.moveTo(mStart, riboY);
+                bioCtx.lineTo(mEnd, riboY);
+                bioCtx.stroke();
+
+                // Малюємо кодони (зубчики нуклеотидів іРНК)
+                const numCodons = 6;
+                const codonSpacing = mrnaWidth / numCodons;
+                for (let c = 0; c < numCodons; c++) {
+                    const cx = mStart + c * codonSpacing + codonSpacing * 0.5;
+                    for (let n = -1; n <= 1; n++) {
+                        bioCtx.fillStyle = ['#ef4444', '#f97316', '#10b981', '#eab308'][(c + n + 2) % 4];
+                        bioCtx.fillRect(cx + n * 7 - 2.5, riboY - 8, 5, 8);
+                    }
+                }
+                bioCtx.fillStyle = '#fb923c';
+                bioCtx.font = 'bold 11px Inter, sans-serif';
+                bioCtx.fillText('іРНК (5’→3’)', mStart, riboY + 22);
+            }
+            bioCtx.restore();
+
+            // 4. РИБОСОМА, тРНК ТА РОСТУЧИЙ БІЛОК У ЦИТОПЛАЗМІ
+            const transProg = p >= 50 ? Math.min(1, (p - 50) / 42) : 0; // 0..1 рух рибосоми по іРНК
+            const mStart = riboX - mrnaWidth * 0.5;
+            const currentRiboX = p >= 50 ? mStart + mrnaWidth * transProg : riboX;
+
+            // Мала субодиниця рибосоми (знизу іРНК)
+            bioCtx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+            bioCtx.strokeStyle = '#10b981';
+            bioCtx.lineWidth = 2;
+            bioCtx.beginPath();
+            bioCtx.roundRect(currentRiboX - 42, riboY + 4, 84, 26, 12);
+            bioCtx.fill();
+            bioCtx.stroke();
+
+            // Велика субодиниця рибосоми (зверху іРНК)
+            bioCtx.fillStyle = 'rgba(5, 150, 105, 0.28)';
+            bioCtx.beginPath();
+            bioCtx.roundRect(currentRiboX - 52, riboY - 64, 104, 62, 24);
+            bioCtx.fill();
+            bioCtx.stroke();
+
+            bioCtx.fillStyle = '#6ee7b7';
+            bioCtx.font = 'bold 11px Inter, sans-serif';
+            bioCtx.textAlign = 'center';
+            bioCtx.fillText('Рибосома', currentRiboX, riboY + 44);
+            bioCtx.textAlign = 'left';
+
+            // Активна трансляція: підліт тРНК та ріст поліпептидного ланцюга
+            if (p >= 50) {
+                const totalSteps = 6;
+                const currentStepFloat = transProg * totalSteps;
+                const completedAA = Math.min(totalSteps, Math.floor(currentStepFloat));
+                const subStep = currentStepFloat - Math.floor(currentStepFloat);
+
+                // Малюємо тРНК, яка підлітає з амінокислотою до активного центру рибосоми
+                if (p < 92 && completedAA < totalSteps) {
+                    const trnaOffsetY = Math.sin(subStep * Math.PI) * -28;
+                    const trnaX = currentRiboX + 12;
+                    const trnaY = riboY - 26 + trnaOffsetY;
+
+                    // Тіло тРНК (Т-подібний контур)
+                    bioCtx.fillStyle = '#a855f7';
+                    bioCtx.beginPath();
+                    bioCtx.roundRect(trnaX - 10, trnaY - 14, 20, 22, 5);
+                    bioCtx.fill();
+
+                    // Антикодон знизу тРНК
+                    bioCtx.fillStyle = '#facc15';
+                    bioCtx.fillRect(trnaX - 7, trnaY + 8, 14, 4);
+
+                    // Амінокислота на верхівці тРНК
+                    const aaColor = modelState.aaColors[completedAA % modelState.aaColors.length];
+                    bioCtx.fillStyle = aaColor;
+                    bioCtx.beginPath();
+                    bioCtx.arc(trnaX, trnaY - 22, 9, 0, Math.PI * 2);
+                    bioCtx.fill();
+                    bioCtx.strokeStyle = '#ffffff';
+                    bioCtx.lineWidth = 1.5;
+                    bioCtx.stroke();
+
+                    bioCtx.fillStyle = '#e9d5ff';
+                    bioCtx.font = 'bold 10px Inter, sans-serif';
+                    bioCtx.fillText('тРНК', trnaX + 14, trnaY);
+                }
+
+                // Поліпептидний ланцюг (амінокислоти, з'єднані пептидними зв'язками)
+                if (completedAA > 0) {
+                    const releaseOffset = p >= 92 ? ((p - 92) / 8) * -35 : 0;
+                    for (let i = 0; i < completedAA; i++) {
+                        const angle = i * 0.45;
+                        const ax = currentRiboX - 14 - Math.sin(angle) * 14;
+                        const ay = (riboY - 62) - (i * 18) + releaseOffset;
+
+                        // Пептидний зв'язок
+                        if (i > 0) {
+                            const prevAngle = (i - 1) * 0.45;
+                            const px = currentRiboX - 14 - Math.sin(prevAngle) * 14;
+                            const py = (riboY - 62) - ((i - 1) * 18) + releaseOffset;
+                            bioCtx.strokeStyle = '#f8fafc';
+                            bioCtx.lineWidth = 2.5;
+                            bioCtx.beginPath();
+                            bioCtx.moveTo(px, py);
+                            bioCtx.lineTo(ax, ay);
+                            bioCtx.stroke();
+                        }
+
+                        // Кулька амінокислоти
+                        bioCtx.fillStyle = modelState.aaColors[i % modelState.aaColors.length];
+                        bioCtx.beginPath();
+                        bioCtx.arc(ax, ay, 9.5, 0, Math.PI * 2);
+                        bioCtx.fill();
+                        bioCtx.strokeStyle = '#ffffff';
+                        bioCtx.lineWidth = 1.5;
+                        bioCtx.stroke();
+
+                        // Назва амінокислоти
+                        bioCtx.fillStyle = '#ffffff';
+                        bioCtx.font = 'bold 8px Inter, sans-serif';
+                        bioCtx.textAlign = 'center';
+                        bioCtx.fillText(modelState.aaNames[i % modelState.aaNames.length], ax, ay + 3);
+                        bioCtx.textAlign = 'left';
+                    }
+
+                    // Підпис білка
+                    const topY = (riboY - 62) - ((completedAA - 1) * 18) + releaseOffset - 16;
+                    bioCtx.fillStyle = '#f472b6';
+                    bioCtx.font = 'bold 11px Inter, sans-serif';
+                    bioCtx.fillText(p >= 92 ? 'Готовий білок!' : 'Поліпептидний ланцюг', currentRiboX - 45, Math.max(45, topY));
+                }
+            }
+
+            requestAnimationFrame(drawBioScene);
+        }
+
+        // ================= ІНІЦІАЛІЗАЦІЯ ДОДАТКУ =================
+        window.addEventListener('resize', resizeBioCanvas);
+        window.onload = function() {
+            lucide.createIcons();
+            resizeBioCanvas();
+            drawBioScene();
+            updateSimulation();
+            buildGeneticCodeTable();
+            renderQuiz();
+        };
+    </script>
+</body>
+</html>
